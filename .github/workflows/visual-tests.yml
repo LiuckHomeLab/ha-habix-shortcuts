@@ -1,0 +1,51 @@
+name: Visual tests
+
+# Confronto screenshot pannello vs baseline approvate.
+# L'harness e le baseline vivono in LiuckHomeLab/ha-habix-cards
+# (tests/visual, repo pubblico): qui viene checkoutato e puntato
+# sul pannello di questo repo. Non tocca manifest/release.
+# Se il diff è voluto: guardare l'artifact, poi in locale
+#   visual_tests.py update-baseline --only panel-shortcuts --yes
+# nel repo Cards e committare lì le baseline aggiornate.
+
+on:
+  push:
+    paths:
+      - "custom_components/habix_shortcuts/frontend/**"
+      - ".github/workflows/visual-tests.yml"
+  pull_request:
+    paths:
+      - "custom_components/habix_shortcuts/frontend/**"
+      - ".github/workflows/visual-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  visual-panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout harness visuale (ha-habix-cards)
+        uses: actions/checkout@v4
+        with:
+          repository: LiuckHomeLab/ha-habix-cards
+          path: .habix-visual
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa harness
+        run: |
+          pip install -r .habix-visual/tests/visual/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Confronto visuale pannello
+        run: >-
+          python .habix-visual/tests/visual/visual_tests.py check
+          --only panel-shortcuts
+          --shortcuts-root "$GITHUB_WORKSPACE"
+          --cards-root "$GITHUB_WORKSPACE/.habix-visual"
+      - name: Report diff
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report-panel-shortcuts
+          path: .habix-visual/tests/visual/out/
+          if-no-files-found: ignore
