@@ -1,0 +1,13 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Habix Shortcuts is already configured."
+    },
+    "step": {
+      "user": {
+        "description": "Shortcuts you configure from the interface: actions, conditions and waits in order, with a mandatory fingerprint for sensitive actions. Fingerprint needs Habix Confirm; the shopping widget needs Smart Basket.",
+        "title": "Habix Shortcuts"
+      }
+    }
+  }
+}

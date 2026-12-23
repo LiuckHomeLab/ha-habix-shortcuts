@@ -1,0 +1,14 @@
+run:
+  name: Esegui shortcut
+  description: >-
+    Esegue uno shortcut Habix Shortcuts come l'utente del contesto
+    (obbligatorio). Se lo shortcut contiene azioni sensibili o richiede
+    l'impronta, parte la richiesta di conferma sul telefono di
+    quell'utente e i passi partono solo dopo la conferma.
+  fields:
+    shortcut_id:
+      name: ID shortcut
+      description: Identificativo dello shortcut (visibile nel pannello Habix Shortcuts).
+      required: true
+      selector:
+        text:

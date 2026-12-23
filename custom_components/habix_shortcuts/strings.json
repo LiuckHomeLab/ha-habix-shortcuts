@@ -1,0 +1,13 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Habix Shortcuts è già configurata."
+    },
+    "step": {
+      "user": {
+        "description": "Shortcut configurabili da interfaccia: azioni, condizioni e attese in ordine, con impronta obbligatoria per le azioni sensibili. Per l'impronta serve Habix Confirm; per il widget lista spesa, Smart Basket.",
+        "title": "Habix Shortcuts"
+      }
+    }
+  }
+}
