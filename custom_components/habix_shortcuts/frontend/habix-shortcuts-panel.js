@@ -1,7 +1,7 @@
-// Habix Shortcuts Panel v0.1.0
+// Habix Shortcuts Panel v0.1.1
 // Pannello per tutti gli utenti: ognuno crea i propri shortcut
 // (azioni, condizioni, attese in ordine), li condivide con chi vuole
-// e li esegue. Impronta obbligatoria e non disattivabile per le
+// e li esegue. Impronta da widget per le
 // azioni sensibili (disarmo, apertura basculante, serratura, script):
 // la regola è applicata dal server, qui è solo mostrata.
 // Design system suite: base neutra #101112/#1B1C1E, gradiente sobrio
@@ -300,7 +300,7 @@ class HabixShortcutsPanel extends HTMLElement {
     const out = [];
     if (!s.enabled) out.push('<span class="pill pill-grey">Disattivato</span>');
     if (s.requires_fingerprint)
-      out.push('<span class="pill pill-amber">Impronta</span>');
+      out.push('<span class="pill pill-amber">Impronta da widget</span>');
     if (s.sensitive)
       out.push('<span class="pill pill-red">Azioni sensibili</span>');
     if ((s.user_ids || []).length)
@@ -377,7 +377,7 @@ class HabixShortcutsPanel extends HTMLElement {
         <select data-key="s${i}-action">${actions.map((a) => `
           <option value="${a}" ${a === step.action ? "selected" : ""}>${
           esc(ACTION_LABELS[a] || a)}</option>`).join("")}</select>
-        ${sensitive ? '<span class="pill pill-amber">Impronta obbligatoria</span>' : ""}`;
+        ${sensitive ? '<span class="pill pill-amber">Impronta da widget obbligatoria</span>' : ""}`;
     } else if (step.type === "condition") {
       fields = `
         <select data-key="s${i}-entity">${this._entityOptions(step.entity_id)}</select>
@@ -467,9 +467,9 @@ class HabixShortcutsPanel extends HTMLElement {
         <label class="check"><input type="checkbox" id="f-fingerprint"
           ${d.require_fingerprint || sensitive ? "checked" : ""}
           ${sensitive ? "disabled" : ""}>
-          Impronta obbligatoria${sensitive
-            ? " — sempre attiva: contiene azioni sensibili (allarme, basculante, serratura o script)"
-            : ""}</label>
+          Chiedi l'impronta dal widget${sensitive
+            ? " — sempre attiva dal widget: contiene azioni sensibili (allarme, basculante, serratura o script). Da questo pannello, già autenticato, non viene chiesta."
+            : " — solo dal widget/app Habix, mai da questo pannello già autenticato"}</label>
         <label class="check"><input type="checkbox" id="f-stop"
           ${d.stop_on_failure ? "checked" : ""}>
           Fermati se un passo fallisce</label>
@@ -777,6 +777,6 @@ class HabixShortcutsPanel extends HTMLElement {
     }`;
   }
 }
-const PANEL_TAG = "habix-shortcuts-panel-0-1-0";
+const PANEL_TAG = "habix-shortcuts-panel-0-1-1";
 if (!customElements.get(PANEL_TAG))
   customElements.define(PANEL_TAG, HabixShortcutsPanel);

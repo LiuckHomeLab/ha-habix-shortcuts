@@ -175,7 +175,8 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
             {"type": "action", "action": "open_cover",
              "entity_id": "cover.basculante"}])
         run = await manager.async_start_run(
-            sc["id"], "marco", False, device_id="tel", notify=False)
+            sc["id"], "marco", False, device_id="tel", notify=False,
+            source="phone")
         challenge = hass.data["habix_confirm"].challenges[0]
         manager.handle_confirm_event({
             "action_id": "habix_shortcuts.run", "device_id": "tel",
@@ -192,7 +193,8 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
             {"type": "action", "action": "open_cover",
              "entity_id": "cover.basculante"}])
         run = await manager.async_start_run(
-            sc["id"], "marco", False, device_id="tel", notify=False)
+            sc["id"], "marco", False, device_id="tel", notify=False,
+            source="phone")
         challenge = hass.data["habix_confirm"].challenges[0]
         await manager.async_save_shortcut("marco", False, {
             "id": sc["id"], "name": "Prova", "steps": [
@@ -229,6 +231,74 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(done["state"], "failed")
         self.assertEqual(done["steps"][0]["state"], "failed")
         self.assertEqual(done["steps"][1]["state"], "skipped")
+
+    async def test_panel_sensitive_runs_without_fingerprint(self):
+        hass, manager = await self.make()
+        sc = await self.save(manager, [
+            {"type": "action", "action": "alarm_disarm",
+             "entity_id": "alarm_control_panel.casa"},
+            {"type": "action", "action": "open_cover",
+             "entity_id": "cover.basculante"},
+        ], user_ids=["elena"])
+        # Pannello autenticato: nessuna sfida, esecuzione diretta,
+        # permessi utente comunque applicati (elena assegnata).
+        run = await manager.async_start_run(
+            sc["id"], "elena", False, source="panel")
+        self.assertEqual(run["state"], "running")
+        self.assertFalse(run["requires_fingerprint"])
+        self.assertEqual(run["source"], "panel")
+        await settle(manager)
+        done = manager.get_run(run["run_id"], "elena", False)
+        self.assertEqual(done["state"], "completed")
+        self.assertEqual(hass.data["habix_confirm"].challenges, [])
+        # Utente non assegnato dal pannello: rifiutato, niente passi.
+        calls = len(hass.services.calls)
+        with self.assertRaises(ShortcutError):
+            await manager.async_start_run(
+                sc["id"], "estraneo", False, source="panel")
+        self.assertEqual(len(hass.services.calls), calls)
+
+    async def test_phone_option_and_service_require_fingerprint(self):
+        hass, manager = await self.make()
+        plain = await self.save(manager, [
+            {"type": "action", "action": "turn_on",
+             "entity_id": "light.soggiorno"}],
+            require_fingerprint=True)
+        run = await manager.async_start_run(
+            plain["id"], "marco", False, device_id="tel",
+            notify=False, source="phone")
+        self.assertEqual(run["state"], "awaiting_fingerprint")
+        self.assertEqual(hass.services.calls, [])
+        manager.handle_confirm_event({
+            "action_id": "habix_shortcuts.run", "device_id": "tel",
+            "user_id": "marco",
+            "data": hass.data["habix_confirm"].challenges[0]["data"],
+        }, False)
+        await settle(manager)
+        self.assertEqual(
+            manager.get_run(run["run_id"], "marco", False)["state"],
+            "denied")
+        self.assertEqual(hass.services.calls, [])
+        # Servizio/automazione: impronta resta obbligatoria.
+        sensitive = await self.save(manager, [
+            {"type": "action", "action": "open_cover",
+             "entity_id": "cover.basculante"}])
+        run = await manager.async_start_run(
+            sensitive["id"], "marco", False, notify=True,
+            source="service")
+        self.assertEqual(run["state"], "awaiting_fingerprint")
+        self.assertTrue(
+            hass.data["habix_confirm"].challenges[-1]["notify"])
+        self.assertEqual(hass.services.calls, [])
+
+    async def test_unknown_source_rejected(self):
+        _hass, manager = await self.make()
+        sc = await self.save(manager, [
+            {"type": "action", "action": "turn_on",
+             "entity_id": "light.soggiorno"}])
+        with self.assertRaises(ShortcutError):
+            await manager.async_start_run(
+                sc["id"], "marco", False, source="panel-finto")
 
     async def test_permissions_and_disabled(self):
         _hass, manager = await self.make()

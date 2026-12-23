@@ -1,7 +1,8 @@
 """Habix Shortcuts: sequenze di azioni configurabili da interfaccia.
 
 Esecuzione in Home Assistant, impronta via Habix Confirm per le
-azioni sensibili, API telefono per i widget dell'app Habix (stesso
+azioni sensibili da widget/servizio (mai dal pannello autenticato),
+API telefono per i widget dell'app Habix (stesso
 device_token dell'abbinamento Confirm, nessun token HA sul telefono).
 """
 
@@ -89,8 +90,10 @@ async def async_setup_entry(hass: HomeAssistant,
         """habix_shortcuts.run per automazioni.
 
         Richiede un utente nel contesto (chi esegue): senza, niente
-        esecuzione anonima. Se lo shortcut è sensibile parte la
-        richiesta di impronta sul telefono di quell'utente.
+        esecuzione anonima. Un'automazione non è una sessione HA
+        interattiva, quindi qui l'impronta resta obbligatoria se lo
+        shortcut è sensibile o la richiede: parte la richiesta sul
+        telefono di quell'utente e senza conferma non parte nulla.
         """
         user_id = call.context.user_id
         if not user_id:

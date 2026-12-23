@@ -43,6 +43,21 @@ class StaticTest(unittest.TestCase):
                       "Caricamento", "Riprova", "snapshot"):
             self.assertIn(token, panel)
 
+    def test_fingerprint_origin_fixed_server_side(self):
+        websocket = read(PKG, "websocket.py")
+        self.assertIn('source="panel"', websocket)
+        # Lo schema run accetta solo shortcut_id: nessun flag origine
+        # o impronta dichiarato dal client.
+        self.assertIn('"run": {vol.Required("shortcut_id"): str}',
+                      websocket)
+        http = read(PKG, "http_views.py")
+        self.assertIn('source="phone"', http)
+        init = read(PKG, "__init__.py")
+        self.assertIn('source="service"', init)
+        panel = read(PKG, "frontend", "habix-shortcuts-panel.js")
+        self.assertIn("Impronta da widget", panel)
+        self.assertIn("mai da questo pannello", panel)
+
     def test_phone_contract_routes(self):
         http = read(PKG, "http_views.py")
         for route in (

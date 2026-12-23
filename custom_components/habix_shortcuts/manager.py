@@ -49,9 +49,11 @@ from .const import (
     FRACARRO_DOMAIN, MAX_AUDIT_RUNS,
 )
 from .core import (
-    ShortcutError, can_edit, can_run, can_view, domain_of,
-    EXPECTED_STATE, is_sensitive, requires_fingerprint, sensitive_summary,
-    step_label, steps_hash, validate_shortcut, verify_timeout,
+    RUN_SOURCES, SOURCE_PANEL, ShortcutError, can_edit, can_run,
+    can_view, domain_of, EXPECTED_STATE,
+    fingerprint_required_for_source, is_sensitive,
+    requires_fingerprint, sensitive_summary, step_label, steps_hash,
+    validate_shortcut, verify_timeout,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -136,7 +138,10 @@ class HabixShortcutsManager:
                         is_admin: bool) -> dict[str, Any]:
         out = dict(shortcut)
         out["sensitive"] = is_sensitive(shortcut)
+        # requires_fingerprint = da widget/app (e servizio); dal
+        # pannello autenticato non viene mai chiesta.
         out["requires_fingerprint"] = requires_fingerprint(shortcut)
+        out["requires_fingerprint_phone"] = requires_fingerprint(shortcut)
         out["can_edit"] = can_edit(shortcut, user_id, is_admin)
         return out
 
@@ -228,6 +233,7 @@ class HabixShortcutsManager:
             "started_at": run["started_at"],
             "finished_at": run.get("finished_at"),
             "requires_fingerprint": run.get("requires_fingerprint", False),
+            "source": run.get("source", SOURCE_PANEL),
             "challenge_id": run.get("challenge_id"),
         }
 
@@ -248,7 +254,11 @@ class HabixShortcutsManager:
     async def async_start_run(
             self, shortcut_id: str, user_id: str, is_admin: bool,
             device_id: str | None = None, notify: bool = True,
-            source: str = "panel") -> dict[str, Any]:
+            source: str = SOURCE_PANEL) -> dict[str, Any]:
+        # Origine solo dai punti di entrata server (websocket
+        # pannello, endpoint telefono, servizio): mai dal client.
+        if source not in RUN_SOURCES:
+            raise ShortcutError("Origine di esecuzione non valida")
         shortcut = self.shortcuts.get(shortcut_id)
         if shortcut is None:
             raise ShortcutError("Shortcut non trovato", "not_found")
@@ -264,7 +274,10 @@ class HabixShortcutsManager:
             return self.public_run(active)
 
         names = self._friendly_names()
-        needs_print = requires_fingerprint(shortcut)
+        # Pannello HA autenticato: niente impronta, anche per azioni
+        # sensibili. Widget/app e servizio: impronta obbligatoria
+        # se sensibile o attivata dall'utente.
+        needs_print = fingerprint_required_for_source(shortcut, source)
         run: dict[str, Any] = {
             "run_id": uuid.uuid4().hex,
             "shortcut_id": shortcut_id,
@@ -324,7 +337,7 @@ class HabixShortcutsManager:
             user_id=run["user_id"],
         )
         # Contratto nuovo: notify=False dal telefono (è già lì),
-        # True da pannello/servizio (notifica Companion). Se Habix
+        # True dal servizio (notifica Companion). Se Habix
         # Confirm è ancora la versione senza parametro, la notifica
         # parte comunque e la sfida resta valida.
         import inspect
@@ -451,7 +464,7 @@ class HabixShortcutsManager:
             if domain == "alarm_control_panel" and "code" in str(err).lower():
                 raise ShortcutError(
                     "Questo allarme richiede un codice: da shortcut "
-                    "non si può comandare senza impronta Fracarro") from err
+                    "non si può comandare da shortcut") from err
             raise
 
     def _fracarro_entry(self, entity_id: str):
@@ -475,7 +488,7 @@ class HabixShortcutsManager:
         match = re.search(r"_partizione_(\d+)$", entry.unique_id or "")
         partition = int(match.group(1)) if match else None
         # Il codice resta dentro Fracarro Defender: qui arriva solo
-        # l'esito del comando confermato con l'impronta.
+        # l'esito; i permessi utente sono riverificati da Fracarro.
         result = await coordinator.async_confirmed_command(
             action == "alarm_arm_away", user_id, partition)
         if result is False:

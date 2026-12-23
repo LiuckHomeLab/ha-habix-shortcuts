@@ -60,6 +60,10 @@ def _handler(method: str):
                     user.id, is_admin, msg.get("shortcut_id") or "")
                 result = {"ok": True}
             elif method == "run":
+                # Canale pannello, utente HA già autenticato: il
+                # manager non chiede l'impronta da qui, anche per
+                # azioni sensibili. L'origine è fissata qui, lato
+                # server: lo schema non accetta flag del client.
                 result = await manager.async_start_run(
                     msg.get("shortcut_id") or "", user.id, is_admin,
                     device_id=None, notify=True, source="panel")

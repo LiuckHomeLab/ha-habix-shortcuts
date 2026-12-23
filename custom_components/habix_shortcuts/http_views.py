@@ -219,8 +219,11 @@ class ShortcutRunView(_BaseView):
             return error
         _hass, manager, device_id, user_id, is_admin, _u = actor
         try:
-            # Dal telefono: notify=False, la sfida è già in mano
-            # all'utente; niente notifica Companion doppia.
+            # Dal telefono/widget: origine fissata qui lato server
+            # (dispositivo abbinato autenticato dal token), impronta
+            # obbligatoria se sensibile o attivata. notify=False:
+            # la sfida è già in mano all'utente, niente notifica
+            # Companion doppia.
             run = await manager.async_start_run(
                 shortcut_id, user_id, is_admin, device_id=device_id,
                 notify=False, source="phone")

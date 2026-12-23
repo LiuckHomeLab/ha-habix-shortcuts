@@ -23,18 +23,24 @@ tocco dal pannello o dai widget dell'app Habix. Niente YAML.
 - **Azioni curate**, non servizi arbitrari: luci, interruttori,
   ventilatori, basculanti/tapparelle, serrature, allarme, script e
   scene, solo con le azioni sensate per ciascun dominio.
-- **Impronta obbligatoria e non disattivabile** per le azioni
-  sensibili — disarmo allarme, apertura basculante, apertura
-  serratura, script — tramite [Habix Confirm](https://github.com/LiuckHomeLab/ha-habix-confirm).
-  La regola è applicata dal server: anche un client modificato non la
-  aggira. Annullando l'impronta non parte nessun passo; se lo shortcut
-  viene modificato dopo la richiesta, l'esecuzione si ferma.
+- **Impronta solo da widget/app Habix**: dal widget l'impronta è
+  obbligatoria e non disattivabile per le azioni sensibili — disarmo
+  allarme, apertura basculante, apertura serratura, script — e anche
+  per gli shortcut in cui l'utente l'ha attivata, tramite
+  [Habix Confirm](https://github.com/LiuckHomeLab/ha-habix-confirm).
+  **Dal pannello Habix Shortcuts in Home Assistant, con utente già
+  autenticato, l'impronta non viene mai chiesta**, nemmeno per le
+  azioni sensibili: restano i permessi per utente applicati dal
+  server. L'origine (pannello, telefono o servizio) è determinata dal
+  server dal canale d'ingresso, mai da un flag dichiarato dal client.
+  Annullando l'impronta dal widget non parte nessun passo; se lo
+  shortcut viene modificato dopo la richiesta, l'esecuzione si ferma.
 - **Esito verificato passo per passo**: dopo ogni azione lo stato
   reale dell'entità viene controllato (basculante aperta, allarme
   disarmato, luce accesa…). Se un passo fallisce, gli altri non
   partono (disattivabile per shortcut) e l'esito dice perché.
 - **Allarme Fracarro Defender**: il comando passa dal suo coordinator
-  confermato con l'impronta; il codice allarme non lascia mai Home
+  lato server, con permessi utente riverificati; il codice allarme non lascia mai Home
   Assistant e non arriva al telefono. Un allarme generico che richiede
   un codice viene segnalato onestamente come non comandabile.
 - **Telefono**: API per i widget dell'app Habix già abbinata con
@@ -44,8 +50,10 @@ tocco dal pannello o dai widget dell'app Habix. Niente YAML.
   è installata — conteggio, suggerimenti e inserimento nella lista
   spesa.
 - **Automazioni**: servizio `habix_shortcuts.run` con `shortcut_id`;
-  richiede un utente nel contesto e, se lo shortcut è sensibile, la
-  conferma con impronta sul telefono di quell'utente.
+  richiede un utente nel contesto. Un'automazione non è una sessione
+  interattiva autenticata, quindi dal servizio l'impronta resta
+  obbligatoria se lo shortcut è sensibile o la richiede: conferma sul
+  telefono di quell'utente, senza conferma non parte nulla.
 - **Storico**: ultime 100 esecuzioni (chi, quando, esito per passo),
   nessun segreto registrato. Notifica opzionale a fine esecuzione.
 
@@ -55,8 +63,10 @@ tocco dal pannello o dai widget dell'app Habix. Niente YAML.
    `custom_components/habix_shortcuts/`) e aggiungila in
    **Impostazioni → Dispositivi e servizi** (una volta sola, da
    amministratore).
-2. Per l'impronta serve **Habix Confirm** con il telefono abbinato;
-   senza, gli shortcut sensibili non partono e lo dicono.
+2. Per l'impronta da widget/servizio serve **Habix Confirm** con il
+   telefono abbinato; senza, da widget gli shortcut sensibili non
+   partono e lo dicono. Dal pannello autenticato partono comunque,
+   secondo i permessi dell'utente.
 3. Per il widget lista spesa serve **Smart Basket**; senza, il widget
    mostra solo gli shortcut.
 

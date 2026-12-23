@@ -11,7 +11,8 @@ _pkg.__path__ = [os.path.join(os.path.dirname(__file__), "..",
 sys.modules.setdefault("habix_shortcuts", _pkg)
 
 from habix_shortcuts.core import (  # noqa: E402
-    ShortcutError, can_edit, can_run, can_view, is_sensitive,
+    ShortcutError, can_edit, can_run, can_view,
+    fingerprint_required_for_source, is_sensitive,
     requires_fingerprint, steps_hash, validate_shopping_add,
     validate_shortcut,
 )
@@ -52,6 +53,30 @@ class ValidateTest(unittest.TestCase):
         self.assertTrue(is_sensitive(out))
         self.assertTrue(requires_fingerprint(out))
         self.assertTrue(out["stop_on_failure"])  # default
+
+    def test_fingerprint_only_from_widget_or_service(self):
+        sensitive = validate_shortcut(
+            payload(require_fingerprint=False), exists, {"elena"})
+        plain = validate_shortcut(payload(
+            steps=[{"type": "action", "action": "turn_on",
+                    "entity_id": "light.soggiorno"}],
+            require_fingerprint=True), exists)
+        # Pannello HA autenticato: mai impronta, anche se sensibile
+        # o opzione attivata.
+        self.assertFalse(
+            fingerprint_required_for_source(sensitive, "panel"))
+        self.assertFalse(
+            fingerprint_required_for_source(plain, "panel"))
+        # Widget/app e servizio: obbligatoria se sensibile o attivata.
+        for source in ("phone", "service"):
+            self.assertTrue(
+                fingerprint_required_for_source(sensitive, source))
+            self.assertTrue(
+                fingerprint_required_for_source(plain, source))
+        # Origine sconosciuta: nessuna impronta decisa qui, il
+        # manager la rifiuta (test motore).
+        self.assertFalse(
+            fingerprint_required_for_source(sensitive, "client"))
 
     def test_script_is_sensitive_light_is_not(self):
         script = validate_shortcut(payload(steps=[

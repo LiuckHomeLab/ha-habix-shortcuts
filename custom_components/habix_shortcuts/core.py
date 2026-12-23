@@ -27,8 +27,10 @@ ACTIONS: dict[str, tuple[str, ...]] = {
 }
 CURATED_DOMAINS = tuple(ACTIONS)
 
-# Azioni sensibili: impronta obbligatoria, non disattivabile, forzata
-# lato server. script.turn_on è sensibile perché uno script può
+# Azioni sensibili: dal widget/app Habix (e dal servizio) impronta
+# obbligatoria, non disattivabile, forzata lato server. Dal pannello
+# HA l'utente è già autenticato: niente impronta, restano i permessi
+# per utente. script.turn_on è sensibile perché uno script può
 # contenere qualsiasi cosa.
 SENSITIVE_ACTIONS = {
     ("alarm_control_panel", "alarm_disarm"),
@@ -128,9 +130,28 @@ def is_sensitive(shortcut: dict[str, Any]) -> bool:
     return any(is_sensitive_step(s) for s in shortcut.get("steps", []))
 
 
+# Canali d'ingresso, determinati lato server dal punto di entrata
+# (websocket pannello / endpoint telefono / servizio), mai da un flag
+# dichiarato dal client: gli schemi non accettano nessuna origine.
+SOURCE_PANEL = "panel"
+SOURCE_PHONE = "phone"
+SOURCE_SERVICE = "service"
+RUN_SOURCES = (SOURCE_PANEL, SOURCE_PHONE, SOURCE_SERVICE)
+# Il pannello è dentro HA con utente autenticato: niente impronta.
+# Widget/app e servizio/automazioni non sono una sessione HA
+# interattiva: impronta se sensibile o se l'utente l'ha attivata.
+FINGERPRINT_SOURCES = (SOURCE_PHONE, SOURCE_SERVICE)
+
+
 def requires_fingerprint(shortcut: dict[str, Any]) -> bool:
-    """Impronta se richiesta o se c'è un'azione sensibile (forzata)."""
+    """Impronta da widget/servizio: se richiesta o azione sensibile."""
     return bool(shortcut.get("require_fingerprint")) or is_sensitive(shortcut)
+
+
+def fingerprint_required_for_source(shortcut: dict[str, Any],
+                                    source: str) -> bool:
+    """Decisione impronta per canale d'ingresso (lato server)."""
+    return source in FINGERPRINT_SOURCES and requires_fingerprint(shortcut)
 
 
 def steps_hash(steps: list[dict[str, Any]]) -> str:
@@ -285,9 +306,10 @@ def validate_shortcut(payload: Any, exists: Callable[[str], bool],
                       ) -> dict[str, Any]:
     """Normalizza e valida uno shortcut dal pannello (senza id/owner).
 
-    L'impronta viene forzata a True se c'è un'azione sensibile: il
-    client non può spegnerla nemmeno mandando require_fingerprint
-    falso.
+    L'impronta da widget/servizio viene forzata a True se c'è
+    un'azione sensibile: il client non può spegnerla nemmeno
+    mandando require_fingerprint falso. Dal pannello HA autenticato
+    non viene mai chiesta.
     """
     if not isinstance(payload, dict):
         raise ShortcutError("Shortcut non valido")
