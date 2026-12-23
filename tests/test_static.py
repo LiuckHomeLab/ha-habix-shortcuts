@@ -58,6 +58,23 @@ class StaticTest(unittest.TestCase):
         self.assertIn("Conferma identità da widget", panel)
         self.assertIn("mai da questo pannello", panel)
 
+    def test_entity_picker_replaces_native_selects(self):
+        panel = read(PKG, "frontend", "habix-shortcuts-panel.js")
+        self.assertNotIn("<select", panel)
+        self.assertNotIn("_entityOptions", panel)
+        for token in (
+                "Prima scegli cosa deve fare, poi l'entità giusta",
+                "picker-sheet", "picker-search", "Mostra altre",
+                "Mostra anche helper tecnici", "visualViewport",
+                "Disarmato", "Chiusa", "Accesa", "Spenta",
+                "Recente", "Consigliata", "picker-cancel",
+                "picker-confirm", "change-entity", "PICKER_PAGE = 8"):
+            self.assertIn(token, panel)
+        manager = read(PKG, "manager.py")
+        for token in ('"area": area', '"icon":', '"device_class":',
+                      '"helper":', '"hidden":'):
+            self.assertIn(token, manager)
+
     def test_phone_contract_routes(self):
         http = read(PKG, "http_views.py")
         for route in (

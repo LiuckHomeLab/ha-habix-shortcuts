@@ -20,6 +20,8 @@ from typing import Any
 
 try:  # pragma: no cover - dentro Home Assistant
     from homeassistant.core import Context, HomeAssistant, callback
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er
     from homeassistant.helpers.storage import Store
 except ImportError:  # fuori da HA (test): sostituti minimi
@@ -32,7 +34,7 @@ except ImportError:  # fuori da HA (test): sostituti minimi
     def callback(func):  # noqa: D103
         return func
 
-    er = None  # type: ignore
+    ar = dr = er = None  # type: ignore
 
     class Store:  # noqa: D101
         def __init__(self, hass: Any, version: int, key: str) -> None:
@@ -116,12 +118,53 @@ class HabixShortcutsManager:
         return names
 
     def catalog(self) -> list[dict[str, Any]]:
+        """Entità comandabili con i soli metadati del selettore.
+
+        Area/icona/device class servono a filtrare e riconoscere
+        l'entità senza aprire un menu nativo enorme; helper tecnici
+        (input_boolean e categorie config/diagnostic) e entità
+        nascoste sono marcati, così il pannello li tiene fuori di
+        default. Nessun dato in più del necessario, permessi
+        invariati: la validazione vera resta in core.validate_step.
+        """
         from .core import ACTIONS
+
+        def registry(module):
+            if module is None:
+                return None
+            try:
+                return module.async_get(self.hass)
+            except Exception:  # registro non pronto: metadati parziali
+                return None
+
+        entity_reg = registry(er)
+        area_reg = registry(ar)
+        device_reg = registry(dr)
+        default_icons = {
+            "light": "mdi:lightbulb", "switch": "mdi:toggle-switch",
+            "input_boolean": "mdi:toggle-switch-outline",
+            "fan": "mdi:fan", "cover": "mdi:window-shutter",
+            "lock": "mdi:lock", "alarm_control_panel": "mdi:shield-home",
+            "script": "mdi:script-text", "scene": "mdi:palette",
+        }
         out = []
         for state in self.hass.states.async_all():
             domain = domain_of(state.entity_id)
             if domain not in ACTIONS:
                 continue
+            entry = (entity_reg.async_get(state.entity_id)
+                     if entity_reg is not None else None)
+            area_id = getattr(entry, "area_id", None)
+            device_id = getattr(entry, "device_id", None)
+            if not area_id and device_id and device_reg is not None:
+                device = device_reg.async_get(device_id)
+                area_id = getattr(device, "area_id", None)
+            area = None
+            if area_id and area_reg is not None:
+                area_entry = area_reg.async_get_area(area_id)
+                area = getattr(area_entry, "name", None)
+            category = getattr(entry, "entity_category", None)
+            category = getattr(category, "value", category)
             out.append({
                 "entity_id": state.entity_id,
                 "domain": domain,
@@ -129,6 +172,19 @@ class HabixShortcutsManager:
                 or state.entity_id,
                 "state": state.state,
                 "actions": list(ACTIONS[domain]),
+                "area": area,
+                "area_id": area_id,
+                "icon": (state.attributes.get("icon")
+                         or getattr(entry, "icon", None)
+                         or getattr(entry, "original_icon", None)
+                         or default_icons.get(domain, "mdi:gesture-tap-button")),
+                "device_class": (
+                    state.attributes.get("device_class")
+                    or getattr(entry, "original_device_class", None)),
+                "entity_category": category,
+                "helper": bool(domain == "input_boolean"
+                               or category in ("config", "diagnostic")),
+                "hidden": bool(getattr(entry, "hidden_by", None)),
             })
         out.sort(key=lambda e: (e["domain"], e["friendly_name"].lower()))
         return out

@@ -11,6 +11,10 @@ tocco dal pannello o dai widget dell'app Habix. Niente YAML.
 
 ![Editor di uno shortcut](docs/editor.png)
 
+![Selettore entità su telefono](docs/selettore.png)
+
+![Selettore entità su PC](docs/selettore-pc.png)
+
 *Screenshot dal pannello vero, dati di esempio.*
 
 ## Come funziona
@@ -19,7 +23,10 @@ tocco dal pannello o dai widget dell'app Habix. Niente YAML.
   utenti: ognuno crea, modifica ed elimina i propri shortcut e li
   condivide con chi vuole. Un amministratore vede e modifica tutto.
 - **Passi in ordine**: azione, condizione (se non è vera salta solo la
-  prossima azione), attesa a tempo, attesa di uno stato.
+  prossima azione), attesa a tempo, attesa di uno stato. Per un'azione
+  si sceglie prima il tipo (disarma, apri, accendi…), poi l'entità in
+  una sheet cercabile con filtri categoria/area, stati in italiano e
+  helper tecnici nascosti di default: nessun menu nativo enorme.
 - **Azioni curate**, non servizi arbitrari: luci, interruttori,
   ventilatori, basculanti/tapparelle, serrature, allarme, script e
   scene, solo con le azioni sensate per ciascun dominio.

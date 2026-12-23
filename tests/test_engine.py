@@ -16,15 +16,21 @@ from habix_shortcuts.manager import HabixShortcutsManager  # noqa: E402
 
 
 class FakeState:
-    def __init__(self, entity_id, state):
+    def __init__(self, entity_id, state, attributes=None):
         self.entity_id = entity_id
         self.state = state
-        self.attributes = {"friendly_name": entity_id.split(".")[1]}
+        self.attributes = {"friendly_name": entity_id.split(".")[1],
+                           **(attributes or {})}
 
 
 class FakeStates:
     def __init__(self, states):
-        self._states = {eid: FakeState(eid, s) for eid, s in states.items()}
+        self._states = {}
+        for eid, value in states.items():
+            if isinstance(value, tuple):
+                self._states[eid] = FakeState(eid, value[0], value[1])
+            else:
+                self._states[eid] = FakeState(eid, value)
 
     def get(self, entity_id):
         return self._states.get(entity_id)
@@ -304,6 +310,28 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ShortcutError):
             await manager.async_start_run(
                 sc["id"], "marco", False, source="panel-finto")
+
+    async def test_catalog_picker_metadata_and_helpers(self):
+        hass, manager = await self.make()
+        hass.states._states["cover.basculante"].attributes.update({
+            "friendly_name": "Basculante", "device_class": "garage",
+            "icon": "mdi:garage-variant"})
+        hass.states._states["input_boolean.blocco"] = FakeState(
+            "input_boolean.blocco", "off",
+            {"friendly_name": "Blocco basculante"})
+        hass.states._states["sensor.temperatura"] = FakeState(
+            "sensor.temperatura", "21")
+        catalog = {e["entity_id"]: e for e in manager.catalog()}
+        self.assertNotIn("sensor.temperatura", catalog)
+        cover = catalog["cover.basculante"]
+        self.assertEqual(cover["device_class"], "garage")
+        self.assertEqual(cover["icon"], "mdi:garage-variant")
+        self.assertFalse(cover["helper"])
+        self.assertFalse(cover["hidden"])
+        self.assertIsNone(cover["area"])
+        self.assertTrue(catalog["input_boolean.blocco"]["helper"])
+        self.assertEqual(catalog["light.soggiorno"]["icon"],
+                         "mdi:lightbulb")
 
     async def test_permissions_and_disabled(self):
         _hass, manager = await self.make()
