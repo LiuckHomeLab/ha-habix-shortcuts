@@ -1,7 +1,7 @@
-"""Manager Habix Shortcuts: store, esecuzione, impronta, audit.
+"""Manager Habix Shortcuts: store, esecuzione, conferma identità, audit.
 
 L'esecuzione avviene in Home Assistant: il telefono è solo pulsante e
-conferma impronta. Ogni azione è verificata sullo stato reale
+conferma identità. Ogni azione è verificata sullo stato reale
 dell'entità (dove ha senso) e il primo fallimento ferma gli altri
 passi, se stop_on_failure è attivo (default).
 
@@ -138,10 +138,14 @@ class HabixShortcutsManager:
                         is_admin: bool) -> dict[str, Any]:
         out = dict(shortcut)
         out["sensitive"] = is_sensitive(shortcut)
-        # requires_fingerprint = da widget/app (e servizio); dal
-        # pannello autenticato non viene mai chiesta.
+        # requires_fingerprint = nome storico dell'API: conferma
+        # identità da widget/app (e servizio), impronta o PIN del
+        # telefono secondo il metodo registrato in Habix Confirm;
+        # dal pannello autenticato non viene mai chiesta.
         out["requires_fingerprint"] = requires_fingerprint(shortcut)
         out["requires_fingerprint_phone"] = requires_fingerprint(shortcut)
+        out["requires_identity"] = requires_fingerprint(shortcut)
+        out["requires_identity_phone"] = requires_fingerprint(shortcut)
         out["can_edit"] = can_edit(shortcut, user_id, is_admin)
         return out
 
@@ -160,6 +164,7 @@ class HabixShortcutsManager:
             "name": s["name"],
             "icon": s["icon"],
             "requires_fingerprint": requires_fingerprint(s),
+            "requires_identity": requires_fingerprint(s),
             "steps_count": len(s.get("steps", [])),
             "sensitive": is_sensitive(s),
         } for s in self.list_for_user(user_id, is_admin) if s["enabled"]]
@@ -233,6 +238,10 @@ class HabixShortcutsManager:
             "started_at": run["started_at"],
             "finished_at": run.get("finished_at"),
             "requires_fingerprint": run.get("requires_fingerprint", False),
+            "requires_identity": run.get("requires_fingerprint", False),
+            # Metodo verificato da Habix Confirm (chiave che ha
+            # firmato), per audit: biometric/device_credential.
+            "auth_method": run.get("auth_method"),
             "source": run.get("source", SOURCE_PANEL),
             "challenge_id": run.get("challenge_id"),
         }
@@ -274,9 +283,9 @@ class HabixShortcutsManager:
             return self.public_run(active)
 
         names = self._friendly_names()
-        # Pannello HA autenticato: niente impronta, anche per azioni
-        # sensibili. Widget/app e servizio: impronta obbligatoria
-        # se sensibile o attivata dall'utente.
+        # Pannello HA autenticato: niente conferma, anche per azioni
+        # sensibili. Widget/app e servizio: conferma identità
+        # obbligatoria se sensibile o attivata dall'utente.
         needs_print = fingerprint_required_for_source(shortcut, source)
         run: dict[str, Any] = {
             "run_id": uuid.uuid4().hex,
@@ -288,6 +297,7 @@ class HabixShortcutsManager:
             "state": "awaiting_fingerprint" if needs_print else "running",
             "message": "",
             "requires_fingerprint": needs_print,
+            "auth_method": None,
             "challenge_id": None,
             "steps_hash": steps_hash(shortcut["steps"]),
             "steps": [{"label": step_label(s, names), "state": "pending",
@@ -304,8 +314,9 @@ class HabixShortcutsManager:
             if challenge is None:
                 await self._finish(
                     run, "failed",
-                    "Impronta non disponibile: abbina il telefono in "
-                    "Habix Confirm e riprova")
+                    "Conferma identità non disponibile: abbina il "
+                    "telefono in Habix Confirm (o attiva impronta/PIN "
+                    "del telefono) e riprova")
             else:
                 run["challenge_id"] = challenge.get("challenge_id")
                 await self._async_save()
@@ -351,9 +362,9 @@ class HabixShortcutsManager:
         run = self.get_run(run_id, "", True)
         if run and run["state"] == "awaiting_fingerprint":
             await self._finish(run, "expired",
-                               "Impronta non confermata in tempo")
+                               "Conferma identità non completata in tempo")
 
-    # ------------------------------------------------------- esito impronta
+    # ------------------------------------------------- esito conferma identità
     @callback
     def handle_confirm_event(self, data: dict[str, Any],
                              confirmed: bool) -> None:
@@ -389,6 +400,10 @@ class HabixShortcutsManager:
                 run, "failed",
                 "Lo shortcut è cambiato dopo la richiesta: riprova"))
             return
+        method = data.get("auth_method")
+        # Habix Confirm vecchia senza metodo: solo impronta esisteva.
+        run["auth_method"] = method if method in (
+            "biometric", "device_credential") else "biometric"
         run["state"] = "running"
         self._spawn(self._async_execute(run["run_id"]))
 

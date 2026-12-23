@@ -5,7 +5,7 @@
     },
     "step": {
       "user": {
-        "description": "Shortcut configurabili da interfaccia: azioni, condizioni e attese in ordine, con impronta obbligatoria da widget per le azioni sensibili (mai dal pannello autenticato). Per l'impronta serve Habix Confirm; per il widget lista spesa, Smart Basket.",
+        "description": "Shortcut configurabili da interfaccia: azioni, condizioni e attese in ordine, con conferma identità obbligatoria da widget per le azioni sensibili (impronta o PIN del telefono; mai dal pannello autenticato). Per la conferma serve Habix Confirm; per il widget lista spesa, Smart Basket.",
         "title": "Habix Shortcuts"
       }
     }

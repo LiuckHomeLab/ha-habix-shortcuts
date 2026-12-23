@@ -220,8 +220,9 @@ class ShortcutRunView(_BaseView):
         _hass, manager, device_id, user_id, is_admin, _u = actor
         try:
             # Dal telefono/widget: origine fissata qui lato server
-            # (dispositivo abbinato autenticato dal token), impronta
-            # obbligatoria se sensibile o attivata. notify=False:
+            # (dispositivo abbinato autenticato dal token), conferma
+            # identità obbligatoria se sensibile o attivata.
+            # notify=False:
             # la sfida è già in mano all'utente, niente notifica
             # Companion doppia.
             run = await manager.async_start_run(
@@ -235,6 +236,7 @@ class ShortcutRunView(_BaseView):
             "run_id": run["run_id"],
             "state": run["state"],
             "requires_fingerprint": run["requires_fingerprint"],
+            "requires_identity": run["requires_fingerprint"],
             "challenge_id": run["challenge_id"],
         })
 
@@ -255,7 +257,7 @@ class RunStatusView(_BaseView):
         public = manager.public_run(run)
         return self.json({key: public[key] for key in (
             "run_id", "shortcut_id", "name", "state", "message",
-            "steps", "started_at", "finished_at")})
+            "steps", "started_at", "finished_at", "auth_method")})
 
 
 def async_register_views(hass: HomeAssistant) -> None:

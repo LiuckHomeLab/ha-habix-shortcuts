@@ -1,7 +1,7 @@
 """Costanti Habix Shortcuts."""
 
 DOMAIN = "habix_shortcuts"
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 
 # Pannello per tutti gli utenti (non solo admin): ognuno crea e usa i
 # propri shortcut; i permessi veri sono verificati lato server.
@@ -12,7 +12,7 @@ PANEL_TITLE = "Habix Shortcuts"
 PANEL_ICON = "mdi:gesture-tap-button"
 PANEL_URL = "/habix_shortcuts/habix-shortcuts-panel.js"
 
-# Impronta tramite Habix Confirm (integrazione separata, opzionale a
+# Conferma identità tramite Habix Confirm (integrazione separata, opzionale a
 # runtime: senza, gli shortcut sensibili non partono e lo dicono).
 CONFIRM_DOMAIN = "habix_confirm"
 CONFIRM_ACTION_ID = "habix_shortcuts.run"

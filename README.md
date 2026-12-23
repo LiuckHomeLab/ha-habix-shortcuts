@@ -23,17 +23,18 @@ tocco dal pannello o dai widget dell'app Habix. Niente YAML.
 - **Azioni curate**, non servizi arbitrari: luci, interruttori,
   ventilatori, basculanti/tapparelle, serrature, allarme, script e
   scene, solo con le azioni sensate per ciascun dominio.
-- **Impronta solo da widget/app Habix**: dal widget l'impronta è
+- **Conferma identità solo da widget/app Habix**: dal widget è
   obbligatoria e non disattivabile per le azioni sensibili — disarmo
   allarme, apertura basculante, apertura serratura, script — e anche
   per gli shortcut in cui l'utente l'ha attivata, tramite
-  [Habix Confirm](https://github.com/LiuckHomeLab/ha-habix-confirm).
-  **Dal pannello Habix Shortcuts in Home Assistant, con utente già
-  autenticato, l'impronta non viene mai chiesta**, nemmeno per le
+  [Habix Confirm](https://github.com/LiuckHomeLab/ha-habix-confirm):
+  impronta se disponibile, altrimenti PIN/segno/password del
+  telefono. **Dal pannello Habix Shortcuts in Home Assistant, con
+  utente già autenticato, la conferma non viene mai chiesta**, nemmeno per le
   azioni sensibili: restano i permessi per utente applicati dal
   server. L'origine (pannello, telefono o servizio) è determinata dal
   server dal canale d'ingresso, mai da un flag dichiarato dal client.
-  Annullando l'impronta dal widget non parte nessun passo; se lo
+  Annullando la conferma dal widget non parte nessun passo; se lo
   shortcut viene modificato dopo la richiesta, l'esecuzione si ferma.
 - **Esito verificato passo per passo**: dopo ogni azione lo stato
   reale dell'entità viene controllato (basculante aperta, allarme
@@ -51,10 +52,11 @@ tocco dal pannello o dai widget dell'app Habix. Niente YAML.
   spesa.
 - **Automazioni**: servizio `habix_shortcuts.run` con `shortcut_id`;
   richiede un utente nel contesto. Un'automazione non è una sessione
-  interattiva autenticata, quindi dal servizio l'impronta resta
+  interattiva autenticata, quindi dal servizio la conferma identità resta
   obbligatoria se lo shortcut è sensibile o la richiede: conferma sul
   telefono di quell'utente, senza conferma non parte nulla.
-- **Storico**: ultime 100 esecuzioni (chi, quando, esito per passo),
+- **Storico**: ultime 100 esecuzioni (chi, quando, esito per passo,
+  metodo di conferma verificato: impronta o PIN del telefono),
   nessun segreto registrato. Notifica opzionale a fine esecuzione.
 
 ## Installazione
@@ -63,7 +65,7 @@ tocco dal pannello o dai widget dell'app Habix. Niente YAML.
    `custom_components/habix_shortcuts/`) e aggiungila in
    **Impostazioni → Dispositivi e servizi** (una volta sola, da
    amministratore).
-2. Per l'impronta da widget/servizio serve **Habix Confirm** con il
+2. Per la conferma identità da widget/servizio serve **Habix Confirm** con il
    telefono abbinato; senza, da widget gli shortcut sensibili non
    partono e lo dicono. Dal pannello autenticato partono comunque,
    secondo i permessi dell'utente.
@@ -76,7 +78,7 @@ tocco dal pannello o dai widget dell'app Habix. Niente YAML.
   curati; il server accetta qualsiasi entità esistente.
 - Toggle, script, scene e «ferma basculante» non hanno uno stato
   atteso univoco: vale l'esito del servizio, senza verifica di stato.
-- Un'esecuzione in attesa di impronta scade dopo 90 secondi; una
+- Un'esecuzione in attesa di conferma scade dopo 90 secondi; una
   interrotta da un riavvio di Home Assistant viene segnata come tale,
   mai ripresa in silenzio.
 

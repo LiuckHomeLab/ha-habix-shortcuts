@@ -61,7 +61,7 @@ def _handler(method: str):
                 result = {"ok": True}
             elif method == "run":
                 # Canale pannello, utente HA già autenticato: il
-                # manager non chiede l'impronta da qui, anche per
+                # manager non chiede la conferma identità da qui, anche per
                 # azioni sensibili. L'origine è fissata qui, lato
                 # server: lo schema non accetta flag del client.
                 result = await manager.async_start_run(

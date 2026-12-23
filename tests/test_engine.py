@@ -154,11 +154,16 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         manager.handle_confirm_event({
             "action_id": "habix_shortcuts.run",
             "device_id": "tel-elena", "user_id": "elena",
+            "auth_method": "device_credential",
             "data": challenge["data"],
         }, True)
         await settle(manager)
         done = manager.get_run(run["run_id"], "elena", False)
         self.assertEqual(done["state"], "completed")
+        # Audit: metodo verificato da Habix Confirm, non dal client.
+        self.assertEqual(done["auth_method"], "device_credential")
+        self.assertEqual(manager.public_run(done)["auth_method"],
+                         "device_credential")
         # Monouso: un secondo evento non riesegue niente.
         calls = len(hass.services.calls)
         manager.handle_confirm_event({
@@ -279,7 +284,7 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
             manager.get_run(run["run_id"], "marco", False)["state"],
             "denied")
         self.assertEqual(hass.services.calls, [])
-        # Servizio/automazione: impronta resta obbligatoria.
+        # Servizio/automazione: conferma identità resta obbligatoria.
         sensitive = await self.save(manager, [
             {"type": "action", "action": "open_cover",
              "entity_id": "cover.basculante"}])

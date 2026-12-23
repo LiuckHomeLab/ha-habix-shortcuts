@@ -27,9 +27,9 @@ ACTIONS: dict[str, tuple[str, ...]] = {
 }
 CURATED_DOMAINS = tuple(ACTIONS)
 
-# Azioni sensibili: dal widget/app Habix (e dal servizio) impronta
+# Azioni sensibili: dal widget/app Habix (e dal servizio) conferma identità
 # obbligatoria, non disattivabile, forzata lato server. Dal pannello
-# HA l'utente è già autenticato: niente impronta, restano i permessi
+# HA l'utente è già autenticato: niente conferma identità, restano i permessi
 # per utente. script.turn_on è sensibile perché uno script può
 # contenere qualsiasi cosa.
 SENSITIVE_ACTIONS = {
@@ -137,20 +137,22 @@ SOURCE_PANEL = "panel"
 SOURCE_PHONE = "phone"
 SOURCE_SERVICE = "service"
 RUN_SOURCES = (SOURCE_PANEL, SOURCE_PHONE, SOURCE_SERVICE)
-# Il pannello è dentro HA con utente autenticato: niente impronta.
+# Il pannello è dentro HA con utente autenticato: niente conferma.
 # Widget/app e servizio/automazioni non sono una sessione HA
-# interattiva: impronta se sensibile o se l'utente l'ha attivata.
+# interattiva: conferma identità (impronta o PIN del telefono, a
+# seconda del metodo registrato in Habix Confirm) se sensibile o
+# se l'utente l'ha attivata.
 FINGERPRINT_SOURCES = (SOURCE_PHONE, SOURCE_SERVICE)
 
 
 def requires_fingerprint(shortcut: dict[str, Any]) -> bool:
-    """Impronta da widget/servizio: se richiesta o azione sensibile."""
+    """Conferma identità da widget/servizio: se richiesta o sensibile."""
     return bool(shortcut.get("require_fingerprint")) or is_sensitive(shortcut)
 
 
 def fingerprint_required_for_source(shortcut: dict[str, Any],
                                     source: str) -> bool:
-    """Decisione impronta per canale d'ingresso (lato server)."""
+    """Decisione conferma per canale d'ingresso (lato server)."""
     return source in FINGERPRINT_SOURCES and requires_fingerprint(shortcut)
 
 
@@ -164,8 +166,8 @@ def sensitive_summary(shortcut: dict[str, Any],
     labels = [step_label(s, names) for s in shortcut.get("steps", [])
               if is_sensitive_step(s)]
     if labels:
-        return "Conferma con l'impronta per: " + "; ".join(labels) + "."
-    return "Conferma con l'impronta per eseguire questo shortcut."
+        return "Conferma la tua identità per: " + "; ".join(labels) + "."
+    return "Conferma la tua identità per eseguire questo shortcut."
 
 
 def step_label(step: dict[str, Any],
@@ -306,7 +308,7 @@ def validate_shortcut(payload: Any, exists: Callable[[str], bool],
                       ) -> dict[str, Any]:
     """Normalizza e valida uno shortcut dal pannello (senza id/owner).
 
-    L'impronta da widget/servizio viene forzata a True se c'è
+    La conferma identità da widget/servizio viene forzata a True se c'è
     un'azione sensibile: il client non può spegnerla nemmeno
     mandando require_fingerprint falso. Dal pannello HA autenticato
     non viene mai chiesta.

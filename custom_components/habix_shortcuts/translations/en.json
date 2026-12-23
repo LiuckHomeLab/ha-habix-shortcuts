@@ -5,7 +5,7 @@
     },
     "step": {
       "user": {
-        "description": "Shortcuts you configure from the interface: actions, conditions and waits in order, with a mandatory fingerprint from the widget for sensitive actions (never from the authenticated panel). Fingerprint needs Habix Confirm; the shopping widget needs Smart Basket.",
+        "description": "Shortcuts you configure from the interface: actions, conditions and waits in order, with mandatory identity confirmation from the widget for sensitive actions (fingerprint or phone PIN; never from the authenticated panel). Confirmation needs Habix Confirm; the shopping widget needs Smart Basket.",
         "title": "Habix Shortcuts"
       }
     }

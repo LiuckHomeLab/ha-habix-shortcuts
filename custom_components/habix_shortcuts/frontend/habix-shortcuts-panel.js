@@ -1,11 +1,11 @@
-// Habix Shortcuts Panel v0.1.1
+// Habix Shortcuts Panel v0.1.2
 // Pannello per tutti gli utenti: ognuno crea i propri shortcut
 // (azioni, condizioni, attese in ordine), li condivide con chi vuole
-// e li esegue. Impronta da widget per le
+// e li esegue. Conferma identità da widget per le
 // azioni sensibili (disarmo, apertura basculante, serratura, script):
 // la regola è applicata dal server, qui è solo mostrata.
 // Design system suite: base neutra #101112/#1B1C1E, gradiente sobrio
-// solo logo, pulsante primario e anello impronta.
+// solo logo, pulsante primario e anello conferma.
 const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const TAP_SVG =
@@ -41,10 +41,10 @@ const SENSITIVE = new Set([
   "lock:unlock", "script:turn_on",
 ]);
 const RUN_LABELS = {
-  awaiting_fingerprint: "In attesa dell'impronta",
+  awaiting_fingerprint: "In attesa della conferma identità",
   running: "In esecuzione…", completed: "Fatto",
   completed_with_errors: "Terminato con errori", failed: "Non riuscito",
-  denied: "Annullato", expired: "Impronta scaduta",
+  denied: "Annullato", expired: "Conferma scaduta",
 };
 const STEP_ICONS = {
   pending: "○", running: "◐", done: "✓", skipped: "⤼", failed: "✕",
@@ -300,7 +300,7 @@ class HabixShortcutsPanel extends HTMLElement {
     const out = [];
     if (!s.enabled) out.push('<span class="pill pill-grey">Disattivato</span>');
     if (s.requires_fingerprint)
-      out.push('<span class="pill pill-amber">Impronta da widget</span>');
+      out.push('<span class="pill pill-amber">Conferma identità da widget</span>');
     if (s.sensitive)
       out.push('<span class="pill pill-red">Azioni sensibili</span>');
     if ((s.user_ids || []).length)
@@ -347,6 +347,9 @@ class HabixShortcutsPanel extends HTMLElement {
         <div class="card">${runs.slice(0, 8).map((r) => `
           <div class="kv"><span>${esc(r.name)}</span>
             <span class="muted small">${esc(RUN_LABELS[r.state] || r.state)}${
+              r.auth_method === "device_credential"
+                ? " · PIN telefono"
+                : r.auth_method === "biometric" ? " · impronta" : ""}${
               r.finished_at ? ` · ${new Date(r.finished_at * 1000)
                 .toLocaleString("it-IT", { day: "2-digit", month: "2-digit",
                   hour: "2-digit", minute: "2-digit" })}` : ""}</span></div>
@@ -377,7 +380,7 @@ class HabixShortcutsPanel extends HTMLElement {
         <select data-key="s${i}-action">${actions.map((a) => `
           <option value="${a}" ${a === step.action ? "selected" : ""}>${
           esc(ACTION_LABELS[a] || a)}</option>`).join("")}</select>
-        ${sensitive ? '<span class="pill pill-amber">Impronta da widget obbligatoria</span>' : ""}`;
+        ${sensitive ? '<span class="pill pill-amber">Conferma identità da widget obbligatoria</span>' : ""}`;
     } else if (step.type === "condition") {
       fields = `
         <select data-key="s${i}-entity">${this._entityOptions(step.entity_id)}</select>
@@ -467,7 +470,7 @@ class HabixShortcutsPanel extends HTMLElement {
         <label class="check"><input type="checkbox" id="f-fingerprint"
           ${d.require_fingerprint || sensitive ? "checked" : ""}
           ${sensitive ? "disabled" : ""}>
-          Chiedi l'impronta dal widget${sensitive
+          Chiedi conferma identità dal widget (impronta o PIN del telefono)${sensitive
             ? " — sempre attiva dal widget: contiene azioni sensibili (allarme, basculante, serratura o script). Da questo pannello, già autenticato, non viene chiesta."
             : " — solo dal widget/app Habix, mai da questo pannello già autenticato"}</label>
         <label class="check"><input type="checkbox" id="f-stop"
@@ -777,6 +780,6 @@ class HabixShortcutsPanel extends HTMLElement {
     }`;
   }
 }
-const PANEL_TAG = "habix-shortcuts-panel-0-1-1";
+const PANEL_TAG = "habix-shortcuts-panel-0-1-2";
 if (!customElements.get(PANEL_TAG))
   customElements.define(PANEL_TAG, HabixShortcutsPanel);
