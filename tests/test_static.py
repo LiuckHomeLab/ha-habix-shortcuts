@@ -86,6 +86,15 @@ class StaticTest(unittest.TestCase):
                 "device_for_token", "401", "503"):
             self.assertIn(route, http)
 
+    def test_panel_uses_integration_logo(self):
+        panel = read(PKG, "frontend", "habix-shortcuts-panel.js")
+        self.assertNotIn("TAP_SVG", panel)
+        self.assertIn("LOGO_SVG", panel)
+        self.assertIn("brand/icon.png", panel)
+        self.assertIn("#f5b301", panel)
+        self.assertIn("habix-shortcuts-grad-", panel)
+        self.assertGreaterEqual(panel.count("${LOGO_SVG()}"), 3)
+
     def test_brand_files(self):
         for name in ("icon.png", "icon@2x.png", "logo.png", "logo@2x.png"):
             self.assertTrue(os.path.getsize(

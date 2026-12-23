@@ -1,7 +1,7 @@
 """Costanti Habix Shortcuts."""
 
 DOMAIN = "habix_shortcuts"
-VERSION = "0.1.3"
+VERSION = "0.1.4"
 
 # Pannello per tutti gli utenti (non solo admin): ognuno crea e usa i
 # propri shortcut; i permessi veri sono verificati lato server.

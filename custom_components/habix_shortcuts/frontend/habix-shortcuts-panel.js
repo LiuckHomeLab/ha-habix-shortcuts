@@ -1,4 +1,4 @@
-// Habix Shortcuts Panel v0.1.3
+// Habix Shortcuts Panel v0.1.4
 // Pannello per tutti gli utenti: ognuno crea i propri shortcut
 // (azioni, condizioni, attese in ordine), li condivide con chi vuole
 // e li esegue. Conferma identità da widget per le
@@ -8,12 +8,27 @@
 // solo logo, pulsante primario e anello conferma.
 const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const TAP_SVG =
-  '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" ' +
-  'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
-  'aria-hidden="true"><circle cx="12" cy="13" r="4.2"/>' +
-  '<path d="M12 2.8v3M5.2 5.5l2.1 2.1M18.8 5.5l-2.1 2.1"/>' +
-  '<path d="M12 17.2v3.6"/></svg>';
+// Logo dell'integrazione (stessi tracciati di brand/icon.png):
+// arco e anello gradiente, nodi ambra, piccolo anello finale.
+// Id gradiente univoco: header e caricamento possono coesistere.
+let habixShortcutsLogoSeq = 0;
+const LOGO_SVG = () => {
+  const gid = `habix-shortcuts-grad-${++habixShortcutsLogoSeq}`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">` +
+    `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="#0091c9"/>` +
+    `<stop offset="1" stop-color="#673ab7"/></linearGradient></defs>` +
+    `<path d="M15 38 A38 38 0 0 1 72 22" fill="none" ` +
+    `stroke="url(#${gid})" stroke-width="9.5" stroke-linecap="round"/>` +
+    `<path d="M43 32 a23 23 0 1 0 .1 0" fill="none" ` +
+    `stroke="url(#${gid})" stroke-width="9.5"/>` +
+    `<path d="M48 60 L68 76 H84" fill="none" stroke="url(#${gid})" ` +
+    `stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<circle cx="43" cy="55" r="9.5" fill="#f5b301"/>` +
+    `<circle cx="68" cy="76" r="8.5" fill="#f5b301"/>` +
+    `<path d="M86 69 a7 7 0 1 0 .1 0" fill="none" ` +
+    `stroke="url(#${gid})" stroke-width="7"/></svg>`;
+};
 const PRINT_SVG =
   '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" ' +
   'stroke="#CFE6EE" stroke-width="1.5" stroke-linecap="round" ' +
@@ -705,8 +720,9 @@ class HabixShortcutsPanel extends HTMLElement {
               data-id="${s.id}">${s.can_edit ? "Modifica" : "Dettagli"}</button>
           </div>
         </div>`).join("")
-      : `<div class="card center"><p class="muted">${
-          q ? "Nessuno shortcut con questo nome."
+      : `<div class="card center">${q ? "" :
+          `<div class="logo big">${LOGO_SVG()}</div>`}
+        <p class="muted">${q ? "Nessuno shortcut con questo nome."
             : "Nessuno shortcut ancora: creane uno con «Nuovo shortcut»."}
         </p></div>`}
       ${runs.length ? `<h2 class="section">Ultime esecuzioni</h2>
@@ -1124,7 +1140,7 @@ class HabixShortcutsPanel extends HTMLElement {
     });
     let body = "";
     if (this._view === "loading")
-      body = `<div class="center"><div class="logo big">${TAP_SVG}</div>
+      body = `<div class="center"><div class="logo big">${LOGO_SVG()}</div>
         <p class="muted">Caricamento…</p></div>`;
     else if (this._view === "error")
       body = `<div class="card"><h3>Qualcosa non va</h3>
@@ -1137,7 +1153,7 @@ class HabixShortcutsPanel extends HTMLElement {
       <div class="wrap">
         <header>
           <ha-menu-button></ha-menu-button>
-          <div class="logo">${TAP_SVG}</div>
+          <div class="logo">${LOGO_SVG()}</div>
           <div class="brand"><b>Habix Shortcuts</b>
             <small>Azioni in sequenza, con un tocco</small></div>
         </header>
@@ -1199,10 +1215,12 @@ class HabixShortcutsPanel extends HTMLElement {
       position:relative}
     header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
     ha-menu-button{color:#fff;flex:none}
-    .logo{width:44px;height:44px;flex:none;border-radius:13px;color:#fff;
-      background:linear-gradient(120deg,#1F4E5F,#2F4F74 55%,#4B3F6E);
-      display:grid;place-items:center}
-    .logo.big{width:76px;height:76px;border-radius:22px;margin:24px auto 10px}
+    .logo{width:44px;height:44px;flex:none;border-radius:13px;
+      background:#f4f6f8;display:grid;place-items:center;
+      box-shadow:0 6px 18px rgba(0,0,0,.35)}
+    .logo svg{width:40px;height:40px;display:block}
+    .logo.big{width:76px;height:76px;border-radius:22px;margin:8px auto 10px}
+    .logo.big svg{width:66px;height:66px}
     .brand{min-width:0;flex:1}
     .brand b{font-size:21px;display:block}
     .brand small{color:#A8ADB3;font-size:12.5px;display:block}
@@ -1473,6 +1491,6 @@ class HabixShortcutsPanel extends HTMLElement {
     }`;
   }
 }
-const PANEL_TAG = "habix-shortcuts-panel-0-1-3";
+const PANEL_TAG = "habix-shortcuts-panel-0-1-4";
 if (!customElements.get(PANEL_TAG))
   customElements.define(PANEL_TAG, HabixShortcutsPanel);
